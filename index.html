@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P. Sriramkarthick — Portfolio | ECE · App Dev · 3D Creator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Space Grotesk', 'sans-serif'],
+            sans: ['Outfit', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0A0A0F',
+            surface: '#111118',
+            surfaceLight: '#181822',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #F59E0B;
+      --accent-glow: rgba(245, 158, 11, 0.25);
+      --accent-border: rgba(245, 158, 11, 0.35);
+    }
+    body.mercury-theme {
+      --accent: #CBD5E1;
+      --accent-glow: rgba(203, 213, 225, 0.22);
+      --accent-border: rgba(203, 213, 225, 0.35);
+    }
+    body {
+      background-color: #0A0A0F;
+      color: #F1F5F9;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(17, 17, 24, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-hover:hover {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 28px -6px var(--accent-glow);
+      transform: translateY(-3px);
+    }
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-border { border-color: var(--accent-border); }
+    .accent-glow-btn {
+      background-color: var(--accent);
+      color: #0A0A0F;
+      box-shadow: 0 0 20px -2px var(--accent-glow);
+    }
+    .accent-glow-btn:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 0 28px 0 var(--accent-glow);
+    }
+    #hero-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .grid-overlay {
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .badge-active {
+      background-color: var(--accent);
+      color: #0A0A0F;
+      border-color: var(--accent);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0A0A0F; }
+    ::-webkit-scrollbar-thumb { background: #272736; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Top HUD Navigation -->
+  <header class="fixed top-0 inset-x-0 z-50 glass border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#hero" class="flex items-center gap-2.5 group">
+        <span class="w-2.5 h-2.5 rounded-full accent-bg shadow-sm transition-transform group-hover:scale-125"></span>
+        <span class="font-display font-bold tracking-tight text-white text-lg">SRIRAM<span class="accent-text">.DEV</span></span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm text-slate-300 font-medium">
+        <a href="#about" class="hover:text-white transition-colors">About</a>
+        <a href="#projects" class="hover:text-white transition-colors">Projects</a>
+        <a href="#skills" class="hover:text-white transition-colors">Skills</a>
+        <a href="#contact" class="hover:text-white transition-colors">Contact</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <!-- Live Madurai IST Clock -->
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 font-mono text-xs text-slate-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="ist-clock">--:--:-- IST</span>
+        </div>
+
+        <!-- Theme Accent Toggle -->
+        <button id="theme-toggle" title="Toggle Amber Gold / Liquid Mercury"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-slate-200 transition-all cursor-pointer">
+          <span id="theme-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span id="theme-label">Amber Gold</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section with Interactive 3D Three.js Centerpiece -->
+  <section id="hero" class="relative min-h-screen flex items-center pt-16 overflow-hidden grid-overlay">
+    <canvas id="hero-canvas"></canvas>
+
+    <!-- Subtle radial glow -->
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,var(--accent-glow),transparent_55%)]"></div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full grid lg:grid-cols-12 gap-12 items-center py-20">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass text-xs font-mono tracking-wide text-slate-300">
+          <span class="accent-text">●</span>
+          <span>Madurai, Tamil Nadu · B.E. ECE '29</span>
+        </div>
+
+        <h1 class="font-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.05]">
+          Vanakkam, I'm <br />
+          <span class="accent-text">P. Sriramkarthick</span>
+        </h1>
+
+        <p class="text-base sm:text-lg text-slate-300 max-w-xl leading-relaxed">
+          2nd-year Electronics &amp; Communication Engineering student at
+          <span class="text-white font-medium">SRM Madurai College for Engineering and Technology</span>.
+          I craft <span class="text-white">Android &amp; web apps</span>, build DIY electronics, and animate
+          <span class="text-white">3D scenes &amp; edits</span>.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-4 pt-2">
+          <a href="#projects" class="accent-glow-btn px-6 py-3 rounded-xl font-display font-semibold text-sm transition-all">
+            Explore Projects
+          </a>
+          <a href="#contact" class="px-6 py-3 rounded-xl glass hover:bg-white/10 font-display font-semibold text-sm text-white transition-all">
+            Say Vanakkam
+          </a>
+        </div>
+
+        <!-- Mini Terminal Strip -->
+        <div class="mt-8 inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-black/50 border border-white/10 font-mono text-xs text-slate-400">
+          <span class="accent-text">$</span>
+          <span>currently_building: <strong class="text-slate-200">"Mapla Voice AI · PRR · Namma Ooru Bus"</strong></span>
+        </div>
+      </div>
+
+      <!-- Right column spacer for 3D model visibility on desktop -->
+      <div class="hidden lg:flex lg:col-span-5 justify-center items-center h-96 pointer-events-none">
+        <div class="sr-only">Interactive 3D Liquid Mercury Torus Knot</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About & Education -->
+  <section id="about" class="py-24 px-4 sm:px-6 max-w-7xl mx-auto">
+    <div class="grid md:grid-cols-12 gap-8 items-start">
+      <div class="md:col-span-5 space-y-4">
+        <p class="font-mono text-xs uppercase tracking-widest accent-text">// 01. About Me</p>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-white leading-tight">
+          Engineering ideas from circuit board to screen.
+        </h2>
+        <p class="text-slate-400 leading-relaxed">
+          Based in Madurai, I love mixing hardware, software, and visual storytelling. Whether it's a Tamil voice assistant running on Android, a crowdsourced bus tracker for local routes, or a 3D animated short in Blender 5.3, I focus on making things practical, fast, and clean.
+        </p>
+      </div>
+
+      <div class="md:col-span-7 grid sm:grid-cols-2 gap-4">
+        <div class="glass glass-hover rounded-2xl p-6 transition-all duration-300">
+          <div class="font-mono text-xs accent-text mb-2">EDUCATION</div>
+          <h3 class="font-display text-lg font-semibold text-white">B.E. Electronics &amp; Communication</h3>
+          <p class="text-sm text-slate-400 mt-1">SRM Madurai College for Engineering and Technology</p>
+          <p class="font-mono text-xs text-slate-500 mt-3">Batch 2025 – 2029 · 2nd Year</p>
+        </div>
+
+        <div class="glass glass-hover rounded-2xl p-6 transition-all duration-300">
+          <div class="font-mono text-xs accent-text mb-2">FOCUS AREAS</div>
+          <h3 class="font-display text-lg font-semibold text-white">Apps, Hardware &amp; 3D</h3>
+          <p class="text-sm text-slate-400 mt-1">Flutter, Android Studio, Web Dev, ESP32 Circuits, Blender 3D &amp; Video Editing.</p>
+          <p class="font-mono text-xs text-slate-500 mt-3">Open to freelance web projects</p>
+        </div>
+
+        <div class="glass glass-hover rounded-2xl p-6 sm:col-span-2 transition-all duration-300 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="font-mono text-xs accent-text mb-1">COMMUNITY &amp; EVENTS</div>
+            <h3 class="font-display text-base font-semibold text-white">DevFest Madurai &amp; Salem · NVIDIA 6G Dev Program</h3>
+            <p class="text-sm text-slate-400 mt-0.5">Active learner across NPTEL, GUVI, Unstop, IBM SkillsBuild &amp; HackerRank.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 font-mono text-xs text-slate-300">Madurai, IN</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Projects with Filter & Modal -->
+  <section id="projects" class="py-24 px-4 sm:px-6 max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-widest accent-text">// 02. Project Lab</p>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-white mt-2">Featured Builds</h2>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap gap-2" id="filter-bar">
+        <button data-filter="all" class="filter-btn badge-active px-4 py-1.5 rounded-full text-xs font-mono border border-white/10 transition-all cursor-pointer">All</button>
+        <button data-filter="apps" class="filter-btn px-4 py-1.5 rounded-full text-xs font-mono border border-white/10 text-slate-300 hover:text-white transition-all cursor-pointer">Apps</button>
+        <button data-filter="web" class="filter-btn px-4 py-1.5 rounded-full text-xs font-mono border border-white/10 text-slate-300 hover:text-white transition-all cursor-pointer">Web</button>
+        <button data-filter="hardware" class="filter-btn px-4 py-1.5 rounded-full text-xs font-mono border border-white/10 text-slate-300 hover:text-white transition-all cursor-pointer">Hardware</button>
+      </div>
+    </div>
+
+    <div id="projects-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Populated by JS -->
+    </div>
+  </section>
+
+  <!-- Skills & Tools -->
+  <section id="skills" class="py-24 px-4 sm:px-6 max-w-7xl mx-auto">
+    <div class="mb-12">
+      <p class="font-mono text-xs uppercase tracking-widest accent-text">// 03. Toolkit</p>
+      <h2 class="font-display text-3xl sm:text-4xl font-bold text-white mt-2">Skills &amp; Software</h2>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="glass rounded-2xl p-6 space-y-4">
+        <h3 class="font-display text-lg font-semibold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full accent-bg"></span> Development
+        </h3>
+        <div class="flex flex-wrap gap-2">
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Flutter</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Android Studio</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Kotlin</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">HTML / CSS / JS</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">C / C++ / Python</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Git &amp; GitHub</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Supabase</span>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-6 space-y-4">
+        <h3 class="font-display text-lg font-semibold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full accent-bg"></span> 3D &amp; Creative
+        </h3>
+        <div class="flex flex-wrap gap-2">
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Blender 5.3</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Three.js</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">DaVinci Resolve</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">VN Video Editor</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Kdenlive &amp; Shotcut</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Canva &amp; Photopea</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">OBS Studio</span>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-6 space-y-4">
+        <h3 class="font-display text-lg font-semibold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full accent-bg"></span> Hardware &amp; AI
+        </h3>
+        <div class="flex flex-wrap gap-2">
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">ESP32</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Zero-Phase CT</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Philips WiZ IoT</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Google AI Studio</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">MATLAB</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">Prompt Engineering</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="py-24 px-4 sm:px-6 max-w-7xl mx-auto">
+    <div class="glass rounded-3xl p-8 sm:p-12 grid lg:grid-cols-12 gap-10 items-center border border-white/10">
+      <div class="lg:col-span-5 space-y-4">
+        <p class="font-mono text-xs uppercase tracking-widest accent-text">// 04. Say Vanakkam</p>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">Let's build something cool together.</h2>
+        <p class="text-slate-400 text-sm leading-relaxed">
+          Need a clean website for your business, want to collaborate on a college project, or just want to say hi from Madurai? Drop a message!
+        </p>
+
+        <div class="flex flex-wrap gap-3 pt-4">
+          <a href="https://github.com/" target="_blank" rel="noopener noreferrer"
+            class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-slate-200 transition-all">GitHub ↗</a>
+          <a href="https://linkedin.com/" target="_blank" rel="noopener noreferrer"
+            class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-slate-200 transition-all">LinkedIn ↗</a>
+          <a href="mailto:hello@example.com"
+            class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-slate-200 transition-all">Email ↗</a>
+        </div>
+      </div>
+
+      <form id="contact-form" class="lg:col-span-7 space-y-4">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1.5">Your Name</label>
+            <input type="text" required placeholder="e.g., Naveen"
+              class="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 focus:border-amber-500/60 focus:outline-none text-sm text-white placeholder-slate-500 transition-colors" />
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1.5">Email</label>
+            <input type="email" required placeholder="you@example.com"
+              class="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 focus:border-amber-500/60 focus:outline-none text-sm text-white placeholder-slate-500 transition-colors" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1.5">Message</label>
+          <textarea rows="4" required placeholder="Tell me about your idea or project..."
+            class="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 focus:border-amber-500/60 focus:outline-none text-sm text-white placeholder-slate-500 transition-colors resize-none"></textarea>
+        </div>
+        <button type="submit" class="accent-glow-btn px-6 py-3 rounded-xl font-display font-semibold text-sm transition-all cursor-pointer w-full sm:w-auto">
+          Send Message
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/5 py-8 px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-slate-500">
+      <p>© 2027 P. Sriramkarthick · All rights reserved.</p>
+      <p>Made in <span class="text-slate-300">Madurai</span> with code &amp; coffee.</p>
+    </div>
+  </footer>
+
+  <!-- Project Detail Modal -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass rounded-3xl max-w-lg w-full p-6 sm:p-8 border border-white/15 relative space-y-4">
+      <button id="close-modal" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 cursor-pointer">✕</button>
+      <div id="modal-tag" class="inline-block px-3 py-1 rounded-full bg-white/5 border border-white/10 font-mono text-xs accent-text"></div>
+      <h3 id="modal-title" class="font-display text-2xl font-bold text-white"></h3>
+      <p id="modal-desc" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div id="modal-stack" class="flex flex-wrap gap-2 pt-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden glass px-5 py-3 rounded-xl border border-emerald-500/40 text-sm text-emerald-300 font-medium shadow-2xl">
+    Vanakkam! Your message has been sent.
+  </div>
+
+  <script>
+    // ---------- Projects Data ----------
+    const projects = [
+      {
+        title: "Mapla",
+        category: "apps",
+        tag: "Android · Voice AI",
+        short: "Madurai-themed voice-first Android personal assistant with Tamil/Tanglish speech.",
+        desc: "A minimalist obsidian & amber-gold personal assistant designed for OnePlus 7T & Z3 neckband. Features Tamil greetings ('Kaalai Vanakkam', 'Maalai Vanakkam'), Android TTS, smart bulb voice control (Philips WiZ), and quick notes.",
+        stack: ["Kotlin", "Android Studio", "ta-IN TTS", "Philips WiZ"]
+      },
+      {
+        title: "Namma Ooru Bus",
+        category: "web",
+        tag: "Web · Android Prototype",
+        short: "Crowdsourced Madurai town bus tracker with proximity check-ins.",
+        desc: "Built to solve local town bus tracking in Madurai. Includes a missing-route submission form, 500-meter proximity check, and auto-expiring rider check-ins for real-time updates.",
+        stack: ["HTML/JS", "Google AI Studio", "Geolocation"]
+      },
+      {
+        title: "PRR (Gold Melting Register)",
+        category: "apps",
+        tag: "Android · Utility",
+        short: "Tamil calendar & gold-melting register slip generator with WhatsApp sharing.",
+        desc: "Custom Android app featuring Tamil and English dates for gold melting, giving, and delivery schedules, clean slip formatting, and direct WhatsApp sharing for workshop records.",
+        stack: ["Android Studio", "GitHub Actions", "Tamil Calendar"]
+      },
+      {
+        title: "Bunk-Smart",
+        category: "apps",
+        tag: "Student Utility",
+        short: "Smart attendance tracker and bunk calculator for college students.",
+        desc: "Helps students keep track of subject-wise attendance percentage and calculate safe bunks or classes needed to hit target attendance.",
+        stack: ["Gradle", "Android / Web", "GitHub"]
+      },
+      {
+        title: "ESP32 Current Leakage RCD",
+        category: "hardware",
+        tag: "IoT · Electronics",
+        short: "Residual Current Device system using ESP32 and Zero-phase CT.",
+        desc: "Engineering coursework hardware project that detects leakage current using a Zero-phase Current Transformer paired with an ESP32 microcontroller for safety monitoring.",
+        stack: ["ESP32", "Zero-Phase CT", "C++", "Electronics"]
+      },
+      {
+        title: "Zero-Login QR Event Album",
+        category: "web",
+        tag: "Full-Stack Web",
+        short: "Instant QR-based photo album sharing for weddings & events.",
+        desc: "Web app demonstration allowing guests to scan a QR code and upload/view event photos instantly without creating an account.",
+        stack: ["React", "Supabase", "QR Code"]
+      }
+    ];
+
+    const grid = document.getElementById('projects-grid');
+    const modal = document.getElementById('project-modal');
+
+    function renderProjects(filter = 'all') {
+      const list = filter === 'all' ? projects : projects.filter(p => p.category === filter);
+      grid.innerHTML = list.map((p, idx) => `
+        <article data-idx="${projects.indexOf(p)}"
+          class="project-card glass glass-hover rounded-2xl p-6 flex flex-col justify-between transition-all duration-300 cursor-pointer group">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 font-mono text-[11px] accent-text">${p.tag}</span>
+              <span class="text-slate-500 group-hover:text-white transition-colors text-sm">↗</span>
+            </div>
+            <h3 class="font-display text-xl font-semibold text-white mb-2">${p.title}</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">${p.short}</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-5 pt-4 border-t border-white/5">
+            ${p.stack.slice(0, 3).map(s => `<span class="text-[11px] font-mono text-slate-400 bg-white/5 px-2 py-0.5 rounded">${s}</span>`).join('')}
+          </div>
+        </article>
+      `).join('');
+
+      document.querySelectorAll('.project-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const item = projects[card.dataset.idx];
+          document.getElementById('modal-tag').textContent = item.tag;
+          document.getElementById('modal-title').textContent = item.title;
+          document.getElementById('modal-desc').textContent = item.desc;
+          document.getElementById('modal-stack').innerHTML = item.stack
+            .map(s => `<span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-slate-200">${s}</span>`)
+            .join('');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+      });
+    }
+
+    renderProjects();
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('badge-active'));
+        btn.classList.add('badge-active');
+        renderProjects(btn.dataset.filter);
+      });
+    });
+
+    document.getElementById('close-modal').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    });
+
+    // ---------- Live Madurai IST Clock ----------
+    function updateClock() {
+      const now = new Date();
+      const ist = now.toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      document.getElementById('ist-clock').textContent = `${ist.toUpperCase()} IST`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ---------- Contact Form Toast ----------
+    document.getElementById('contact-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      e.target.reset();
+      const toast = document.getElementById('toast');
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3500);
+    });
+
+    // ---------- Interactive Three.js 3D Hero Scene ----------
+    const canvas = document.getElementById('hero-canvas');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 7;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const group = new THREE.Group();
+    group.position.x = window.innerWidth >= 1024 ? 2.2 : 0;
+    scene.add(group);
+
+    // Metallic Liquid-Mercury Torus Knot
+    const knotGeo = new THREE.TorusKnotGeometry(1.25, 0.36, 140, 24);
+    const knotMat = new THREE.MeshStandardMaterial({
+      color: 0xd4d4d8,
+      metalness: 0.92,
+      roughness: 0.18,
+    });
+    const knot = new THREE.Mesh(knotGeo, knotMat);
+    group.add(knot);
+
+    // Outer Wireframe Icosahedron Ring
+    const icoGeo = new THREE.IcosahedronGeometry(2.35, 1);
+    const icoMat = new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.16,
+    });
+    const ico = new THREE.Mesh(icoGeo, icoMat);
+    group.add(ico);
+
+    // Ambient Particle Dust
+    const particleCount = 160;
+    const pGeo = new THREE.BufferGeometry();
+    const pPositions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount * 3; i++) {
+      pPositions[i] = (Math.random() - 0.5) * 14;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+    const pMat = new THREE.PointsMaterial({
+      color: 0xf59e0b,
+      size: 0.04,
+      transparent: true,
+      opacity: 0.7,
+    });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.PointLight(0xf59e0b, 3.2, 25);
+    keyLight.position.set(5, 4, 5);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x94a3b8, 2.5, 25);
+    rimLight.position.set(-5, -3, 3);
+    scene.add(rimLight);
+
+    // Mouse interaction
+    let mouseX = 0, mouseY = 0;
+    window.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    // Accent Theme Toggle (updates UI + 3D Scene)
+    let isMercury = false;
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      isMercury = !isMercury;
+      document.body.classList.toggle('mercury-theme', isMercury);
+      document.getElementById('theme-label').textContent = isMercury ? 'Liquid Mercury' : 'Amber Gold';
+      document.getElementById('theme-dot').className = isMercury
+        ? 'w-2.5 h-2.5 rounded-full bg-slate-300'
+        : 'w-2.5 h-2.5 rounded-full bg-amber-500';
+
+      const colorHex = isMercury ? 0xcbd5e1 : 0xf59e0b;
+      keyLight.color.setHex(colorHex);
+      icoMat.color.setHex(colorHex);
+      pMat.color.setHex(colorHex);
+    });
+
+    // Resize Handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      group.position.x = window.innerWidth >= 1024 ? 2.2 : 0;
+    });
+
+    // Animation Loop
+    function animate() {
+      requestAnimationFrame(animate);
+      knot.rotation.x += 0.004;
+      knot.rotation.y += 0.006;
+      ico.rotation.y -= 0.0025;
+      ico.rotation.z += 0.0015;
+      particles.rotation.y += 0.0008;
+
+      group.rotation.x += (mouseY * 0.25 - group.rotation.x) * 0.05;
+      group.rotation.y += (mouseX * 0.35 - group.rotation.y) * 0.05;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
